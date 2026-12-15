@@ -3,6 +3,8 @@
          値は toString | toJson で「文字列化 + JSON エスケープ」してから埋め込む
          （quote や制御文字を含む値でも出力 JSON が壊れないようにするため）。 */}}
   "model": {{ dig "claude" "model" "claude-opus-5-5[1m]" . | toString | toJson }},
+  {{- /* 放置中の compact（prompt cache が切れる約 55 分後に自動で要約）を止める。2026-10-30 ユーザー判断 */}}
+  "idleCompaction": false,
   {{- /*
     effortLevel は data.claude.effortLevel を定義したマシンでのみ出力する。
     未定義ならキー自体を出力しない（= ハーネス既定に従う。現行 main と同一出力）。
@@ -44,12 +46,12 @@
   {{- /* permissions / hooks は共通既定を維持する。許可コマンド未実行なら実害なしのため、個人差分の deny は各自がこのソース tmpl の deny リストを直接編集して対応する運用（deny 用の data 変数は未提供）。 */}}
   "permissions": {
     "allow": [
-      "Read(*)",
-      "Edit(*)",
-      "Write(*)",
-      "NotebookEdit(*)",
-      "Grep(*)",
-      "Glob(*)",
+      "Read",
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "Grep",
+      "Glob",
       "Bash(git status)",
       "Bash(git status *)",
       "Bash(git diff)",
@@ -154,7 +156,7 @@
       "Bash(tmux *)",
       "Bash(workmux *)",
       "Bash(claude *)",
-      "LSP(*)",
+      "LSP",
       "Bash(find *)",
       "Bash(chezmoi *)",
       "Bash(rsync *)",
