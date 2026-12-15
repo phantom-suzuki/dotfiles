@@ -345,6 +345,12 @@
             "type": "command",
             "command": "python3 ~/.claude/hooks/check-jargon.py",
             "timeout": 10
+          },
+          {{- /* 2026-10-07: 応答が英語に崩れたら差し戻す（1 日に 5 回指摘された。文章の決まりだけでは止まらなかった） */}}
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/check-language.py",
+            "timeout": 10
           }
         ]
       }
