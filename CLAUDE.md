@@ -30,7 +30,7 @@ Go template 構文（`{{ .variable }}`）を使用するファイル:
 ```toml
 [data]
     name = "phantom-suzuki"
-    email = "h.suzuki@sorenalab.com"
+    email = "you@example.com"
 ```
 
 ### Claude Code settings の上書き変数（`data.claude.*`）
