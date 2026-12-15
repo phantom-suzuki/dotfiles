@@ -8,6 +8,7 @@
 取りこぼし（手動のマージ・中断したセッション）は、週 1 回の worktree-sweep が拾う。
 """
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -21,14 +22,29 @@ FLAGS_WITH_VALUE = {
 SEPARATORS = {"&&", "||", ";", "|", "&"}
 
 
+def command_positions(tokens):
+    """コマンド位置（先頭か、区切りの直後）にあるトークンの添字を返す。"""
+    return [i for i, _ in enumerate(tokens) if i == 0 or tokens[i - 1] in SEPARATORS]
+
+
 def parse_merge(command):
-    """コマンド文字列から `gh pr merge` の PR 指定と --repo を取り出す。無ければ None を返す。"""
+    """コマンド文字列から `gh pr merge` の PR 指定・--repo・直前の cd 先を取り出す。無ければ None を返す。
+
+    `echo gh pr merge 123` のように引数の中にある `gh` は対象にしない（コマンド位置だけを見る）。
+    `cd B && gh pr merge 123 && cd A` のように、マージの前に cd があればその先を返す。
+    """
     try:
         tokens = shlex.split(command, posix=True)
     except ValueError:
         return None
-    for i in range(len(tokens) - 2):
-        if tokens[i].endswith("gh") and tokens[i + 1] == "pr" and tokens[i + 2] == "merge":
+    cd_dir = None
+    for i in command_positions(tokens):
+        tok = tokens[i]
+        if tok == "cd":
+            nxt = tokens[i + 1] if i + 1 < len(tokens) else None
+            cd_dir = "~" if nxt is None or nxt in SEPARATORS else nxt
+            continue
+        if (tok == "gh" or tok.endswith("/gh")) and tokens[i + 1:i + 3] == ["pr", "merge"]:
             target, repo = None, None
             j = i + 3
             while j < len(tokens) and tokens[j] not in SEPARATORS:
@@ -45,8 +61,24 @@ def parse_merge(command):
                 elif not tok.startswith("-") and target is None:
                     target = tok
                 j += 1
-            return target, repo
+            return target, repo, cd_dir
     return None
+
+
+def resolve_dir(cd_dir, cwd):
+    """マージを実行したディレクトリを決める。cd が無ければフックの cwd。
+
+    cd 先が変数を含む、または相対パスのときは特定できないので None を返す（別のディレクトリの
+    同じ番号の PR を代用しない）。
+    """
+    if cd_dir is None:
+        return cwd
+    if "$" in cd_dir:
+        return None
+    path = os.path.expanduser(cd_dir)
+    if not os.path.isabs(path) or not os.path.isdir(path):
+        return None
+    return path
 
 
 def run(args, cwd):
@@ -55,6 +87,15 @@ def run(args, cwd):
     except (OSError, subprocess.TimeoutExpired):
         return None
     return r.stdout if r.returncode == 0 else None
+
+
+def repo_matches(pr_url, cwd):
+    """PR のリポジトリと、cwd のローカルリポジトリが同じか。どちらか取れなければ False。"""
+    m = re.match(r"https://github\.com/([^/]+/[^/]+)/pull/\d+", pr_url or "")
+    out = run(["gh", "repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"], cwd)
+    if not m or not out:
+        return False
+    return m.group(1).lower() == out.strip().lower()
 
 
 def find_worktree(cwd, branch):
@@ -86,15 +127,17 @@ def main():
     parsed = parse_merge(command)
     if parsed is None:
         return
-    target, repo = parsed
-    cwd = data.get("cwd") or None
+    target, repo, cd_dir = parsed
+    cwd = resolve_dir(cd_dir, data.get("cwd") or None)
+    if not cwd:
+        return
 
     view = ["gh", "pr", "view"]
     if target:
         view.append(target)
     if repo:
         view += ["--repo", repo]
-    view += ["--json", "state,headRefName,number"]
+    view += ["--json", "state,headRefName,number,url"]
     out = run(view, cwd)
     if not out:
         return
@@ -104,6 +147,9 @@ def main():
         return
     # --auto を付けたマージなど、まだマージされていない場合は何も言わない
     if pr.get("state") != "MERGED":
+        return
+    # --repo で別のリポジトリをマージした場合は、cwd 側の worktree を取り違えないよう何もしない
+    if not repo_matches(pr.get("url"), cwd):
         return
 
     path = find_worktree(cwd, pr.get("headRefName", ""))
