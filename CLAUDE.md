@@ -45,6 +45,7 @@ Go template 構文（`{{ .variable }}`）を使用するファイル:
 | `data.claude.defaultMode` | 許可モードの既定 | `auto`（2026-09-25 に `acceptEdits` から変更） |
 | `data.claude.autoMode` | auto mode の判定ルール（environment / allow / soft_deny） | 未設定（キー非出力）。値はマシンごとに chezmoi.toml へ書く。書き方は `private_dot_claude/docs/auto-mode.md`。リポジトリの settings からは読まれない |
 | `data.claude.mcpServers` | 全セッション共通の MCP | 空。ブラウザ MCP は使うリポジトリごとに local scope で足す（メモリ対策） |
+| `data.pocTriage.repo` | PoC フィードバック突き合わせの対象リポジトリ（ホームからの相対パス）。`~/.local/bin/poc-feedback-triage` が参照する | 未設定（スクリプトは何もしない）。スキル本体は対象リポジトリの `.claude/skills/poc-feedback-triage/` にある |
 | `data.claude.disable1m` | 1M コンテキスト無効化（`"1"`=無効 / `"0"`=有効） | 未設定（キー非出力 = 1M 有効） |
 | `data.claude.autoCompactWindow` | auto-compact のコンテキスト窓 | 未設定（キー非出力） |
 | `data.claude.autoCompactPct` | auto-compact 発火閾値 % | `30`（1M 前提の値） |
