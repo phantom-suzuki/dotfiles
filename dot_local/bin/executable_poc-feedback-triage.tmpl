@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
-# meimei の PoC フィードバック表を GitHub の Issue と突き合わせ、朝の報告を残して Mac に通知する。
+# PoC フィードバック表を GitHub の Issue と突き合わせ、朝の報告を残して Mac に通知する。
 #
 # 平日 8:30 に launchd（com.h-suzuki.poc-feedback-triage）が実行する。手でも動かせる。
-# 中身の手順は ~/.claude/skills/poc-feedback-triage/SKILL.md にある。
+# 中身の手順は、対象リポジトリの .claude/skills/poc-feedback-triage/SKILL.md にある（プロジェクトのスキルとして読まれる）。
+# 対象リポジトリは chezmoi の data.pocTriage.repo（ホームからの相対パス）で指定する。未設定のマシンでは何もしない。
 #
 #   poc-feedback-triage       実行して ~/.claude/state/poc-feedback/<日付>.md に報告を書く
 #
 # 表への書き込みと Issue の起票まで行う（2026-10-07 のユーザー決定）。
+# 報告の末尾に、前日の本番の API ログの要約を足す（2026-10-08 のユーザー決定）。
 # コミット・push・マージ・ワークフローの起動は、許可する操作から外し、禁止の側にも入れてある。
 set -uo pipefail
 
-REPO="$HOME/work/mationinc/business-card-registry"
+REPO="$HOME/{{ dig "pocTriage" "repo" "" . }}"
+if [ "$REPO" = "$HOME/" ]; then echo "data.pocTriage.repo が未設定なので何もしない" >&2; exit 0; fi
+SKILL_DIR="$REPO/.claude/skills/poc-feedback-triage"
 STATE="$HOME/.claude/state/poc-feedback"
 day=$(date +%F)
 report="$STATE/$day.md"
@@ -29,7 +33,7 @@ export PATH="$HOME/.local/bin:/opt/homebrew/bin:${node_bin:+$node_bin:}/usr/loca
 notify() {
   local text
   text=$(printf '%s' "$1" | tr -d '"\\')
-  /usr/bin/osascript -e "display notification \"$text\" with title \"meimei PoC フィードバック\"" || true
+  /usr/bin/osascript -e "display notification \"$text\" with title \"PoC フィードバック\"" || true
 }
 
 # 二重起動を防ぐ（手で動かしている最中に launchd が起動したときなど）
@@ -51,8 +55,10 @@ allowed=(
   "Edit(/$STATE/tmp/**)"
   "Bash(command gws sheets spreadsheets values get *)"
   "Bash(command gws sheets spreadsheets get *)"
-  "Bash(python3 -I $HOME/.claude/skills/poc-feedback-triage/scripts/write-cells.py *)"
-  "Bash(python3 -I ~/.claude/skills/poc-feedback-triage/scripts/write-cells.py *)"
+  "Bash(python3 -I $SKILL_DIR/scripts/write-cells.py *)"
+  # 前日の API のログの要約（読むだけ。本番の CloudWatch Logs Insights に問い合わせる。2026-10-08 追加）
+  "Bash(python3 -I $SKILL_DIR/scripts/log-summary.py)"
+  "Bash(python3 -I $SKILL_DIR/scripts/log-summary.py *)"
   "Bash(gh issue list *)" "Bash(gh issue view *)" "Bash(gh issue create *)" "Bash(gh issue edit *)" "Bash(gh issue comment *)"
   "Bash(gh pr view *)" "Bash(gh pr list *)"
   "Bash(gh api *)"
@@ -71,11 +77,12 @@ claude -p "/poc-feedback-triage" \
   --allowedTools "${allowed[@]}" \
   --disallowedTools "${denied[@]}" \
   >| "$report.tmp" 2>| "$log" || status=$?
-mv -f "$report.tmp" "$report"
 
-if [ "$status" -eq 0 ] && [ -s "$report" ]; then
+# 成功したときだけ正式な報告にする。失敗した実行の不完全な出力で前回の報告を上書きしない
+if [ "$status" -eq 0 ] && [ -s "$report.tmp" ] && mv -f "$report.tmp" "$report"; then
   notify "$(head -n 1 "$report")"
 else
+  rm -f "$report.tmp"
   notify "失敗しました（終了コード $status）。$log を見てください"
   exit "${status/#0/1}"
 fi
