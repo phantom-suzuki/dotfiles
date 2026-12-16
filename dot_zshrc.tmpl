@@ -134,3 +134,6 @@ codex-use-work() {
 command -v direnv >/dev/null 2>&1 && eval "$(direnv hook zsh)"
 
 
+
+# 秘密の環境変数（API キーなど）は chezmoi 管理外の ~/.zshenv.local に置く（2026-11-11）。
+[ -f ~/.zshenv.local ] && source ~/.zshenv.local

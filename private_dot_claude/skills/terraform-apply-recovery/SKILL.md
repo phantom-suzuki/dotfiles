@@ -106,7 +106,7 @@ terragrunt run -- state list   # state にあるリソース
 # 既存 IAM Policy を新 state に取り込む
 import {
   to = aws_iam_policy.composer_env_access
-  id = "arn:aws:iam::448406925066:policy/wp-platform-dev-composer-env-access"
+  id = "arn:aws:iam::123456789012:policy/wp-platform-dev-composer-env-access"
 }
 ```
 

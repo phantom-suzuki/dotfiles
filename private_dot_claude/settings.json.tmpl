@@ -3,6 +3,8 @@
          値は toString | toJson で「文字列化 + JSON エスケープ」してから埋め込む
          （quote や制御文字を含む値でも出力 JSON が壊れないようにするため）。 */}}
   "model": {{ dig "claude" "model" "claude-opus-5-5[1m]" . | toString | toJson }},
+  {{- /* 放置中の compact（prompt cache が切れる約 55 分後に自動で要約）を止める。2026-10-30 ユーザー判断 */}}
+  "idleCompaction": false,
   {{- /*
     effortLevel は data.claude.effortLevel を定義したマシンでのみ出力する。
     未定義ならキー自体を出力しない（= ハーネス既定に従う。現行 main と同一出力）。
@@ -44,12 +46,12 @@
   {{- /* permissions / hooks は共通既定を維持する。許可コマンド未実行なら実害なしのため、個人差分の deny は各自がこのソース tmpl の deny リストを直接編集して対応する運用（deny 用の data 変数は未提供）。 */}}
   "permissions": {
     "allow": [
-      "Read(*)",
-      "Edit(*)",
-      "Write(*)",
-      "NotebookEdit(*)",
-      "Grep(*)",
-      "Glob(*)",
+      "Read",
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "Grep",
+      "Glob",
       "Bash(git status)",
       "Bash(git status *)",
       "Bash(git diff)",
@@ -154,7 +156,7 @@
       "Bash(tmux *)",
       "Bash(workmux *)",
       "Bash(claude *)",
-      "LSP(*)",
+      "LSP",
       "Bash(find *)",
       "Bash(chezmoi *)",
       "Bash(rsync *)",
@@ -216,6 +218,37 @@
       "Bash(git restore . *)",
       "Bash(git restore -- .*)",
       "Bash(git restore --worktree *)",
+      {{- /*
+        2026-10-07: auto mode の allow を日常の開発操作まで広げた代わりに、取り返しのつかない操作をここで止める。
+        auto mode の判定より先に効き、AskUserQuestion で承認されても通らない。本当に要るときはユーザーが自分で打つ。
+      */}}
+      "Bash(terraform destroy*)",
+      "Bash(terraform apply -destroy*)",
+      "Bash(terragrunt destroy*)",
+      "Bash(terragrunt run-all destroy*)",
+      "Bash(terragrunt run --all destroy*)",
+      "Bash(aws s3 rb *)",
+      "Bash(aws rds delete-db-cluster *)",
+      "Bash(aws rds delete-db-instance *)",
+      "Bash(aws dynamodb delete-table *)",
+      "Bash(aws secretsmanager delete-secret *)",
+      "Bash(aws kms schedule-key-deletion *)",
+      "Bash(aws route53 delete-hosted-zone *)",
+      "Bash(aws cognito-idp delete-user-pool *)",
+      "Bash(aws ecr delete-repository *)",
+      "Bash(aws iam create-access-key *)",
+      "Bash(aws organizations *)",
+      "Bash(gh repo delete *)",
+      "Bash(gh repo archive *)",
+      "Bash(gh repo edit *--visibility*)",
+      "Bash(gh secret delete *)",
+      "Bash(gh release delete *)",
+      "Bash(rm -rf /)",
+      "Bash(rm -rf /*)",
+      "Bash(rm -rf ~)",
+      "Bash(rm -rf ~/)",
+      "Bash(rm -rf ~/work*)",
+      "Bash(rm -rf $HOME*)",
       "Read(.env)",
       "Read(.env.*)",
       "Read(**/.env)",
@@ -244,7 +277,14 @@
       "Bash(git push origin release/*)",
       "Bash(git push * release/*)",
       "Bash(git push *:release/*)",
-      "Bash(git push *refs/heads/release/*)"
+      "Bash(git push *refs/heads/release/*)",
+      {{- /* 2026-10-07: 権限と秘密の値を変える操作は、allow を広げても毎回確認する */}}
+      "Bash(gh secret set *)",
+      "Bash(gh variable set *)",
+      "Bash(aws iam create-*)",
+      "Bash(aws iam attach-*)",
+      "Bash(aws iam put-*)",
+      "Bash(aws iam update-*)"
     ],
     {{- /* /permissions で切り替えた既定モードは settings.json に直接書かれる。data.claude.defaultMode で上書きする（未定義なら auto。2026-09-20 に実体で auto へ変更したのを 2026-09-25 に正本へ反映）。 */}}
     "defaultMode": {{ dig "claude" "defaultMode" "auto" . | toJson }}
@@ -276,6 +316,18 @@
         ]
       }
     ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/worktree-after-merge.py",
+            "timeout": 40
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [
@@ -292,6 +344,12 @@
           {
             "type": "command",
             "command": "python3 ~/.claude/hooks/check-jargon.py",
+            "timeout": 10
+          },
+          {{- /* 2026-10-07: 応答が英語に崩れたら差し戻す（1 日に 5 回指摘された。文章の決まりだけでは止まらなかった） */}}
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/check-language.py",
             "timeout": 10
           }
         ]
