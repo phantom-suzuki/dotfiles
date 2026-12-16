@@ -351,6 +351,12 @@
             "type": "command",
             "command": "python3 ~/.claude/hooks/check-language.py",
             "timeout": 10
+          },
+          {{- /* 2026-12-15: [質問] の選択肢に「残る 5 件」のような、中身を並べていない言い方があれば差し戻す（何度も指摘された。文章の決まりだけでは止まらなかった） */}}
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/check-recall.py",
+            "timeout": 10
           }
         ]
       }
