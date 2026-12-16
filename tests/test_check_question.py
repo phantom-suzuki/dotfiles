@@ -58,10 +58,15 @@ CASES = [
      "⑲-2 #2746 の実装に、いま着手しますか", True),
     ("demonstrative with brackets", "上記の 2 案のうち、どちらで進めますか", True),
 
-    # --- MUST ALLOW: well-formed questions -----------------------------------
-    ("named subject with number",
+    # 2026-10-29 の改訂で、70 字超・括弧 2 組の質問は差し戻す（背景は description へ移す）
+    ("named subject but overloaded (two parens, over 70 chars)",
      "Percona Toolkit を導入する Issue（#7001）は、"
-     "同じデプロイ定義を触る承認者設定の Issue（#6863）とどちらを先に進めますか", False),
+     "同じデプロイ定義を触る承認者設定の Issue（#6863）とどちらを先に進めますか", True),
+    # --- MUST ALLOW: well-formed questions -----------------------------------
+    ("named subject, short, one paren",
+     "Percona Toolkit を導入する Issue（#7001）は、承認者設定の Issue より先に進めますか", False),
+    ("decision only, no who and no why",
+     "恒久対策の Epic は、どのマイルストーンに置きますか", False),
     ("named subject, no number",
      "広島県のデートスポット一覧の紹介文が山口県の文章のままです。"
      "/spot/hiroshima/ にはどう出しますか", False),
