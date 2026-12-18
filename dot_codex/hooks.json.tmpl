@@ -1,3 +1,40 @@
+{{- /*
+  マシン固有の追加フック（会話ログを別リポジトリへ取り込むなど）。コマンドのパスがマシン固有なので、
+  data.codex.extraHooks を定義したマシンだけ出力する。未定義なら追加は何も出力しない（後方互換）。
+  形は「イベント名 → フック定義の配列」。各フック定義は command（必須）と timeout（任意の整数、省略時 5）を持つ。
+  PreToolUse / Stop は既存の配列の末尾へ足す。それ以外のイベント名は新しいキーとして出力する。
+  chezmoi.toml の例:
+    [data.codex.extraHooks]
+        Stop = [{ command = "python3 '/path/to/capture_turn.py' --source codex --event Stop", timeout = 3 }]
+*/}}
+{{- define "extraGroups" }}
+{{- range . }},
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": {{ .command | toString | toJson }},
+            "timeout": {{ dig "timeout" 5 . | int }}
+          }
+        ]
+      }
+{{- end }}
+{{- end }}
+{{- define "extraArray" }}
+{{- range $i, $h := . }}
+      {{- if $i }},{{ end }}
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": {{ $h.command | toString | toJson }},
+            "timeout": {{ dig "timeout" 5 $h | int }}
+          }
+        ]
+      }
+{{- end }}
+{{- end }}
+{{- $extra := dig "codex" "extraHooks" (dict) . -}}
 {
   "hooks": {
     "PreToolUse": [
@@ -10,7 +47,7 @@
             "timeout": 10
           }
         ]
-      }
+      }{{ template "extraGroups" (dig "PreToolUse" (list) $extra) }}
     ],
     "Stop": [
       {
@@ -26,7 +63,13 @@
             "timeout": 60
           }
         ]
-      }
+      }{{ template "extraGroups" (dig "Stop" (list) $extra) }}
     ]
+{{- range $ev, $hooks := $extra }}
+{{- if not (has $ev (list "PreToolUse" "Stop")) }},
+    {{ $ev | toJson }}: [{{ template "extraArray" $hooks }}
+    ]
+{{- end }}
+{{- end }}
   }
 }

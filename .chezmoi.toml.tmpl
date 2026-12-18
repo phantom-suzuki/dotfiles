@@ -13,3 +13,8 @@
 #     disable1m = "1"                 # 1M コンテキスト無効化 "1"=無効/"0"=有効（default: 未設定 = 1M 有効）
 #     autoCompactWindow = "200000"    # auto-compact のコンテキスト窓（default: 未設定。1M 無効の 200k 運用時に設定）
 #     autoCompactPct = "65"           # auto-compact 発火閾値 %（default: 30 = 1M 前提。200k 運用時は 65 目安）
+
+# Codex の hooks.json.tmpl にマシン固有のフックを足す（default: 未定義 = 追加なし）。
+# イベント名 → フック定義の配列。timeout は整数で、省略時は 5。
+# [data.codex.extraHooks]
+#     Stop = [{ command = "python3 '/path/to/capture_turn.py' --source codex --event Stop", timeout = 3 }]
