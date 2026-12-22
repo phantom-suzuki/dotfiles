@@ -4,7 +4,7 @@
     clone.args = ["--recursive"]
     pull.args = ["--recurse-submodules"]
 
-# Mac の負荷対策（メモリ監視 mem-guard など）の正本。~/.local/bin の 2 つはここへのシンボリックリンク。
+# Mac の負荷対策（メモリ監視 mem-guard など）の正本。~/.local/bin の mem-guard・session-sweep・worktree-sweep・docker-sweep・worktree-add はここへのシンボリックリンク。
 # private リポジトリなので SSH で取る。chezmoi update のたびではなく、1 週間ごとに pull する。
 [".local/share/mac-performance-tuning"]
     type = "git-repo"
