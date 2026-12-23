@@ -56,6 +56,8 @@ Codex は Claude Code の拡張機構に 1:1 対応する仕組みを公式に�
 - **hooks**: dotfiles 化済み（`dot_codex/hooks/` の `block-codex-direct.py` / `cleanup.sh` /
   `notify.py` と `dot_codex/hooks.json.tmpl`）。`hooks.json` のマシン固有な絶対パスは
   `{{ .chezmoi.homeDir }}` で抽象化し、レンダリング結果が実機の `hooks.json` と一致することを検証済み。
+  マシン固有のフックは、`chezmoi.toml` の `[data.codex.extraHooks]` で足せる。
+  イベント名ごとに `command` と `timeout`（省略時 5）を並べる。書き方は `.chezmoi.toml.tmpl` のコメント例を見る。
 - **skills**: 収録済み（`dot_agents/skills/`）。Claude 側 skills の丸ごとコピーはやめ、Codex 単体で
   意味を持つ 3 個（codex-account / db / terraform-apply-recovery）だけを選び、Codex 向けの短い
   description に書き直して置く。GPT-6 Astra 向けの公式推奨「スキルは少なく、description は
