@@ -1,6 +1,6 @@
 ---
 description: ADR 以外の Markdown（README / ガイド / spec / RFC / 記事）を、可読性・前後整合・参照リンク・更新漏れの観点でレビューする。修正は提案のみ。「ドキュメントレビュー」「ガイドを見て」のときに使う。
-argument-hint: "[doc-file-path-or-glob] [--skip-codex] [--with-gemini] [--scope this|related]"
+argument-hint: "[doc-file-path-or-glob] [--skip-second] [--with-gemini] [--scope this|related]"
 ---
 
 # Skill: /review-doc
@@ -13,7 +13,7 @@ argument-hint: "[doc-file-path-or-glob] [--skip-codex] [--with-gemini] [--scope 
 |---|---|---|---|---|
 | 対象 | コード（自分） | PR（他者） | ADR (.md, docs/adr/) | **通常 Markdown（自分）** |
 | 修正 | 自動コミット | なし（PR 投稿） | なし（提案のみ） | **なし（提案のみ）** |
-| 外部 LLM | 1〜N | 2 | 1（オプション 0 or 1） | **1（オプション 0 or 1）** |
+| 第 2 の意見 | 外部 LLM 1〜N | 外部 LLM 2 | 外部 LLM 1（オプション 0 or 1） | **新しいコンテキストの Claude 1 体（オプションで省略）** |
 | 想定時間 | 3〜5 分 | 5〜8 分 | 1〜2 分 | **1〜3 分** |
 | 観点 | 品質・バグ | 5 軸俯瞰 | 論理 5 軸 | **文書 4 軸** |
 
@@ -22,13 +22,12 @@ argument-hint: "[doc-file-path-or-glob] [--skip-codex] [--with-gemini] [--scope 
 | パラメータ | デフォルト | 説明 |
 |-----------|----------|------|
 | `doc-file-path-or-glob` | (省略可) | 対象ドキュメントのパス or glob。省略時は最新変更の Markdown を自動検出（`docs/adr/` 配下を除外） |
-| `--skip-codex` | false | L2 Codex をスキップ（L1 Claude のみ） |
+| `--skip-second` | false | L2（新しいコンテキストの Claude）をスキップする。50 行未満の小さな文書では既定でスキップする |
 | `--with-gemini` | false | Gemini を追加（opt-in） |
 | `--scope` | `this` | `this` = 対象ドキュメントのみ / `related` = 同ディレクトリ・親ディレクトリの関連ファイルもインデックス化（推奨） |
 
 ## 前提条件
 
-- `--skip-codex` でなければ `codex` CLI が利用可能。**Bash から `codex` を直接実行しない**（PreToolUse フック `block-codex-direct.py` にブロックされる）。呼び出しはスキル同梱の [scripts/codex-review.sh](scripts/codex-review.sh) 経由で行う
 - `--with-gemini` 指定時のみ `gemini` CLI が利用可能（Gemini は opt-in）
 - `jq` がインストール済み
 
@@ -91,52 +90,39 @@ referenced=$(grep -oE '\[[^]]*\]\(([^)]+\.md)\)' "$DOC_PATH" | sed -E 's/.*\(([^
 - 関連ファイルとの整合は Step 1 のインデックスと突合
 - 出力先: `/tmp/review-doc-l1.json`
 
-### Step 3: L2 Codex セカンドオピニオン（デフォルト、オプションで Gemini）
+### Step 3: L2 新しいコンテキストの Claude によるセカンドオピニオン（デフォルト、オプションで Gemini）
 
-`--skip-codex` でなければ、Codex を L2 として実行する（デフォルト経路）。`peer-review/scripts/codex-review.sh` は
-PR 専用（`codex exec review --base <branch>`）のため流用せず、review-doc 専用の
-[scripts/codex-review.sh](scripts/codex-review.sh) を使う。
+`--skip-second` でなければ、Agent ツールでサブエージェントを 1 体起こし、L2 として独立にレビューさせる。
+狙いは「書いた本人でも L1 でもない、新しいコンテキストの目」を入れることである。
 
-**Bash から `codex exec` を直接叩かない**（PreToolUse フック `block-codex-direct.py` にブロックされる）。
-プロンプトファイルは **Write ツールで作成**し、スクリプト経由で呼び出す（スクリプトファイルの呼び出しは同フックの検査対象外）。
+- **fork ではない、新しいサブエージェント**を使う。会話の履歴と L1 の指摘を渡さない（渡すと L1 と同じ見方に寄る）
+- モデルは `sonnet` を指定する。文書のレビューは範囲が明確で軽い作業のため
+- 回数は 1 回。L2 の指摘を受けて L2 をやり直すことはしない
+- 依頼文に対象ドキュメントの本文を貼らない。パスを渡し、サブエージェント自身に Read させる
+- サブエージェントにはファイルを編集させない
 
-> **heredoc でプロンプトを組み立てない**: `cat <<EOF` にドキュメント本文を展開すると、本文に
-> `codex ...` で始まる行が含まれる場合（Codex 関連の手順書等）にフックが Bash コマンド全体を
-> ブロックする。Write ツール経由なら本文は Bash コマンド文字列に載らない。
-
-1. Write ツールでプロンプトファイル（スクラッチパッド配下、例: `review-doc-prompt.md`）を作成する。
-   内容は以下のテンプレートの `<DOC_CONTENT>` に対象ドキュメント本文を差し込んだもの
-   （Write 時に展開する。シェル変数ではない）:
+依頼文は次の形にする（`<...>` を埋める）:
 
 ```markdown
 ## タスク
-以下のドキュメントを review-doc 観点でレビューし、L1 とは独立したセカンドオピニオンとして指摘を返してください。
+<対象ドキュメントの絶対パス> を読み、文書のレビューをしてください。ファイルは編集しません。
 
 ## 観点
 - 可読性 / 前後整合 / 参照リンク / 更新漏れ
-- 既存ドキュメントや実装との矛盾（リポジトリ内を grep して確認可能）
+- 既存ドキュメントや実装との矛盾（リポジトリ内を grep して確かめてよい）
+- 関連ファイル（`--scope related` のときだけ）: <Step 1 で集めたパスの一覧>
 
 ## 出力形式
-以下の JSON を 1 つ返してください（コードブロックなし、純粋な JSON のみ）:
+次の JSON だけを返してください。指摘が無ければ findings を空にします。
 {
-  "findings": [{"category": "must-fix|should-fix|nit", "axis": "...", "title": "...", "description": "...", "suggestion": "..."}],
+  "findings": [{"category": "must-fix|should-fix|nit", "axis": "R|C|L|U", "title": "...", "description": "...", "suggestion": "..."}],
   "overall_summary": "..."
 }
-
-## 対象ドキュメント
-<DOC_CONTENT>
 ```
 
-2. 作成したファイルを渡してスクリプトを呼び出す:
+返ってきた JSON は、スクラッチパッド配下（例: `review-doc-l2.json`）に Write で保存する。
 
-```bash
-bash "${CLAUDE_SKILL_DIR}/scripts/codex-review.sh" <プロンプトファイルのパス> /tmp/review-doc-codex.txt
-```
-
-`scripts/codex-review.sh` の内部で `--sandbox read-only` / `--ignore-user-config` /
-`--ignore-rules` / `--output-last-message` を組み立てて `codex exec` を実行する。
-
-`--with-gemini` 指定時のみ、Gemini を追加で実行する（opt-in）。Gemini が失敗しても Codex/L1 の経路で続行する。
+`--with-gemini` 指定時のみ、Gemini を追加で実行する（opt-in）。Gemini が失敗しても L1 と L2 の経路で続行する。
 
 ```bash
 PROMPT_FILE=$(mktemp)
@@ -154,13 +140,13 @@ cat "$PROMPT_FILE" | bash ~/.claude/skills/peer-review/scripts/gemini-review.sh 
 ```
 
 
-Codex が失敗した場合は L1 のみで続行し、`--with-gemini` 指定時のみ Gemini 結果を補助的に使う。
-
-**注意**: 上記プロンプトの `<DOC_CONTENT>` は呼び出し時に Opus 側でプレースホルダ展開する（対象ドキュメントの本文 + 必要なら関連ファイル見出しを差し込む）。シェルが展開する変数ではない。
+L2 のサブエージェントが失敗した場合や、JSON を返さなかった場合は、L1 のみで続行し、その旨を結果に書く。やり直しはしない。
 
 ### Step 4: 統合と提示
 
 L1 / L2 の `findings` を統合し、severity でソートしてユーザーに提示する。
+
+- L2 の指摘は、提示する前に統括セッションが対象ドキュメントの該当箇所を開いて確かめる。確かめられない指摘は「未確認」と付けるか、外す
 
 - 重複除去: 同一 axis + 同一対象は 1 件にマージ
 - 出力フォーマット:
@@ -185,7 +171,7 @@ L1 / L2 の `findings` を統合し、severity でソートしてユーザーに
 |--------|------|------|
 | 対象ファイルが ADR | `docs/adr/` 配下を指定 | review-adr に誘導して終了 |
 | 対象が極小（< 50 行・見出し 1-2 個） | README 等の軽量ファイル | 警告し、続行可否を AskUserQuestion で確認 |
-| Codex 実行失敗 | CLI エラー / タイムアウト | L1 のみで続行。`--with-gemini` 指定時のみ Gemini 結果を補助として利用 |
+| L2 のサブエージェントが失敗 | エラー / JSON が返らない | L1 のみで続行し、結果にその旨を書く。`--with-gemini` 指定時のみ Gemini 結果を補助として利用 |
 | 対象が複数候補 | git status が複数 .md を返す | AskUserQuestion で選択 |
 
 ## 注意事項
