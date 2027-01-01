@@ -158,6 +158,6 @@ teammate に最終報告で以下を必須項目として求める:
 
 ## 関連
 
-- `~/.claude/CLAUDE.md` の Parallel Work セクション
+- `~/.claude/CLAUDE.md` の「委譲と並列作業」節
 - 既存 worktree 確認: `wtl` または `git worktree list`
 - worktree shell functions: `wta` / `wti` / `wtl` / `wtm` / `wtr` / `wtprune`（オプション利用時のみ）

@@ -1,36 +1,32 @@
 ---
-description: ADR を論理一貫性・既存 ADR との矛盾・抜け漏れ・軸選定・表記整合の観点でレビューする。外部 LLM 1 回、修正は提案のみ。「ADR レビュー」「ADR を見て」のときに使う。
-argument-hint: "[adr-file-path] [--skip-codex] [--with-gemini] [--scope this|all]"
+description: ADR を論理一貫性・既存 ADR との矛盾・抜け漏れ・軸選定・表記整合の観点でレビューする。第 2 の意見は新しいコンテキストの Claude に 1 回、修正は提案のみ。「ADR レビュー」「ADR を見て」のときに使う。
+argument-hint: "[adr-file-path] [--skip-second] [--scope this|all]"
 ---
 
 # Skill: /review-adr
 
 ## 概要
 
-`peer-review` が PR 全体の俯瞰レビュー（コンテキスト広域収集 + 行コメント分離 + PR 投稿）を担当するのに対し、`review-adr` は **単一 ADR の論理レビュー特化**。コードではなく文書を対象とし、修正は提案のみで自動編集しない。
+公式の `/code-review` が PR 全体のレビューを担当するのに対し、`review-adr` は **単一 ADR の論理レビュー特化**。コードではなく文書を対象とし、修正は提案のみで自動編集しない。
 
-| | self-review | peer-review | **review-adr** |
+| | self-review | 公式の /code-review | **review-adr** |
 |---|---|---|---|
 | 対象 | コード（自分） | PR（他者） | **ADR（単一 .md）** |
-| 修正 | 自動コミット | なし（PR コメント投稿） | **なし（提案のみ）** |
-| 外部 LLM | 1〜N | 2 | **1（オプション 0 or 1）** |
-| 想定時間 | 3〜5 分 / 〜20 分（deep） | 5〜8 分 | **1〜2 分** |
-| 観点 | 品質・バグ | 5 軸俯瞰 | **論理 4 軸 + 表記** |
+| 修正 | 自動コミット | なし（`--comment` で PR に投稿） | **なし（提案のみ）** |
+| 第 2 の意見 | 公式の /code-review と /security-review | — | **新しいコンテキストの Claude 1 体（オプションで省略）** |
+| 観点 | 整理・不具合・セキュリティ | 不具合・決まりへの違反 | **論理 4 軸 + 表記** |
 
 ## パラメータ
 
 | パラメータ | デフォルト | 説明 |
 |-----------|----------|------|
 | `adr-file-path` | (省略可) | 対象 ADR のパス。省略時は最新変更の `docs/adr/*.md` を自動検出 |
-| `--skip-codex` | false | L2 Codex をスキップ（L1 Claude のみ） |
-| `--with-gemini` | false | Gemini を追加（opt-in） |
+| `--skip-second` | false | L2（新しいコンテキストの Claude）をスキップする |
 | `--scope` | `this` | `this` = 対象 ADR のみ / `all` = 全 ADR 横断インデックスと突合（推奨） |
 
 ## 前提条件
 
 - 対象リポジトリに `docs/adr/` ディレクトリが存在する
-- `--skip-codex` でなければ `codex` CLI が利用可能。**Bash から `codex` を直接実行しない**（PreToolUse フック `block-codex-direct.py` にブロックされる）。呼び出しはスキル同梱の [scripts/codex-review.sh](scripts/codex-review.sh) 経由で行う
-- `--with-gemini` 指定時のみ `gemini` CLI が利用可能（Gemini は opt-in）
 - `jq` がインストール済み
 
 ## 観点（5 軸固定）
@@ -83,77 +79,46 @@ done
 - 既存 ADR との矛盾は Step 1 のインデックスと突合
 - 出力先: `/tmp/review-adr-l1.json`
 
-### Step 3: L2 Codex セカンドオピニオン（デフォルト、オプションで Gemini）
+### Step 3: L2 新しいコンテキストの Claude によるセカンドオピニオン
 
-`--skip-codex` でなければ、Codex を L2 として実行する（デフォルト経路）。Codex は ADR ディレクトリ全体を grep して既存 ADR との矛盾を機械検証できる。
+`--skip-second` でなければ、Agent ツールでサブエージェントを 1 体起こし、L2 として独立にレビューさせる。
+狙いは「書いた本人でも L1 でもない、新しいコンテキストの目」を入れることである。
 
-**Bash から `codex exec` を直接叩かない**（PreToolUse フック `block-codex-direct.py` にブロックされる）。
-プロンプトファイルは **Write ツールで作成**し、スキル同梱の [scripts/codex-review.sh](scripts/codex-review.sh) を
-経由して呼び出す（スクリプトファイルの呼び出しは同フックの検査対象外）。
+- **fork ではない、新しいサブエージェント**を使う。会話の履歴と L1 の指摘を渡さない（渡すと L1 と同じ見方に寄る）
+- モデルは指定しない（セッションと同じモデルを使う）。設計の矛盾は見落としの影響が大きいため、下位のモデルに下げない
+- 回数は 1 回。L2 の指摘を受けて L2 をやり直すことはしない
+- 依頼文に ADR の本文を貼らない。パスを渡し、サブエージェント自身に Read させる。`--scope all` のときは、既存 ADR との矛盾も、サブエージェント自身に `docs/adr/` を grep して確かめさせる
+- サブエージェントにはファイルを編集させない
 
-> **heredoc でプロンプトを組み立てない**: `cat <<EOF` に ADR 本文を展開すると、本文に
-> `codex ...` で始まる行が含まれる場合（Codex 関連の ADR 等）にフックが Bash コマンド全体を
-> ブロックする。フックは改行・パイプで分割した各セグメントのコマンド位置を検査するため、
-> heredoc の中身も検査対象になる。Write ツール経由なら本文は Bash コマンド文字列に載らない。
-
-1. Write ツールでプロンプトファイル（スクラッチパッド配下、例: `review-adr-prompt.md`）を作成する。
-   内容は以下のテンプレートの `<ADR_CONTENT>` に、対象 ADR の本文 + 既存 ADR インデックスを
-   差し込んだもの（Write 時に展開する。シェル変数ではない）:
+依頼文は次の形にする（`<...>` を埋める）:
 
 ```markdown
 ## タスク
-以下の ADR を review-adr 観点でレビューし、L1 とは独立したセカンドオピニオンとして指摘を返してください。
+<対象 ADR の絶対パス> を読み、ADR のレビューをしてください。ファイルは編集しません。
 
 ## 観点
-- 論理一貫性 / 既存 ADR との矛盾 / 抜け漏れ / 軸選定の妥当性 / 表記整合
-- `docs/adr/*.md` を grep し、既存 ADR との矛盾や参照ミスを機械検証する
+- 論理一貫性（L）/ 既存 ADR との矛盾（C）/ 抜け漏れ（G）/ 軸選定の妥当性（A）/ 表記整合（N）
+- 観点の詳細は <このスキルの references/adr-checklist.md の絶対パス> を読む
+- `--scope all` のときだけ: <docs/adr/ の絶対パス> を grep し、既存 ADR との矛盾や参照の誤りを確かめる
 
 ## 出力形式
-以下の JSON を 1 つ返してください（コードブロックなし、純粋な JSON のみ）:
+次の JSON だけを返してください。指摘が無ければ findings を空にします。
 {
   "findings": [{"category": "must-fix|should-fix|nit", "axis": "L|C|G|A|N", "title": "...", "description": "...", "suggestion": "..."}],
   "overall_summary": "..."
 }
-
-## 対象 ADR
-<ADR_CONTENT>
 ```
 
-2. 作成したファイルを渡してスクリプトを呼び出す:
+返ってきた JSON は、スクラッチパッド配下（例: `review-adr-l2.json`）に Write で保存する。
 
-```bash
-bash "${CLAUDE_SKILL_DIR}/scripts/codex-review.sh" <プロンプトファイルのパス> /tmp/review-adr-codex.txt
-```
-
-`scripts/codex-review.sh` の内部で `--sandbox read-only` / `--ignore-user-config` /
-`--ignore-rules` / `--output-last-message` を組み立てて `codex exec` を実行する。
-
-`--with-gemini` 指定時のみ、`references/adr-prompt.md` を使って Gemini を追加実行する（opt-in）。
-
-```bash
-PROMPT_FILE=$(mktemp)
-{
-  cat ${CLAUDE_SKILL_DIR}/references/adr-prompt.md
-  echo "---"
-  echo "## 対象 ADR ($ADR_PATH)"
-  cat "$ADR_PATH"
-  if [[ -n "$ADR_INDEX" ]]; then
-    echo "---"
-    echo "## 既存 ADR インデックス"
-    echo "$ADR_INDEX"
-  fi
-} > "$PROMPT_FILE"
-
-cat "$PROMPT_FILE" | bash ~/.claude/skills/peer-review/scripts/gemini-review.sh \
-  > /tmp/review-adr-gemini.json
-```
-
-Codex が失敗した場合は L1 のみで続行し、`--with-gemini` 指定時のみ Gemini 結果を補助的に使う。
+L2 のサブエージェントが失敗した場合や、JSON を返さなかった場合は、L1 のみで続行し、その旨を結果に書く。やり直しはしない。
 
 
 ### Step 4: 統合と提示
 
 L1 / L2 の `findings` を統合し、severity でソートしてユーザーに提示する。
+
+- L2 の指摘は、提示する前に統括セッションが対象 ADR と参照先の該当箇所を開いて確かめる。確かめられない指摘は「未確認」と付けるか、外す
 
 - 重複除去: 同一 axis + 同一対象は 1 件にマージ
 - 出力フォーマット:
@@ -179,7 +144,7 @@ L1 / L2 の `findings` を統合し、severity でソートしてユーザーに
 |--------|------|------|
 | `docs/adr/` 未検出 | 対象リポジトリが ADR を採用していない | スキル中断、ユーザーに通知 |
 | ADR ファイル形式不一致 | 見出しが `# ADR-XXXX:` でない | パース失敗箇所を報告して L1 のみ続行 |
-| Codex 実行失敗 | CLI エラー / タイムアウト | L1 のみで続行。`--with-gemini` 指定時のみ Gemini 結果を補助として利用 |
+| L2 のサブエージェントが失敗 | エラー / JSON が返らない | L1 のみで続行し、結果にその旨を書く |
 | 対象 ADR が複数候補 | git status が複数 ADR を返す | AskUserQuestion で選択 |
 
 ## 注意事項
@@ -188,10 +153,10 @@ L1 / L2 の `findings` を統合し、severity でソートしてユーザーに
 - **観点の絞り込み**: 表記・リンク切れの指摘は初出のみに留め、本スキルは論理・矛盾・軸選定にフォーカス
 - **対話型判断**: finding 一覧を出して「全部対応」ではなく、1 件ずつ判断を仰ぐ方が ADR の合意性を保てる
 - **`scope=this` の使い所**: 既存 ADR との矛盾を検出する必要がない初稿レビューや、軽量に回したい場合
-- **対象は ADR のみ**: 通常の Markdown ドキュメントのレビューには使わない（peer-review / self-review の領域）
+- **対象は ADR のみ**: 通常の Markdown ドキュメントのレビューには使わない（`/review-doc` の領域）
 
 ## 関連スキル
 
-- `/peer-review`: PR 全体レビュー（広域）
+- 公式の `/code-review <PR 番号>`: 他者の PR 全体のレビュー
 - `/self-review`: コード変更のセルフレビュー
 - `/adr`: ADR 作成スキル（本スキルとペア）
