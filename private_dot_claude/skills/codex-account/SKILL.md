@@ -137,13 +137,12 @@ effort の決まり方は「呼び出し時のフラグ → 未指定なら `~/.
 
 | パス | effort の決まり方 | レート消費 |
 |---|---|---|
-| 委譲（task-delegation T2 / `/codex:rescue`） | `--effort` を毎回明示する（**ここが本丸**）。未指定のときだけ `~/.codex/config.toml` に落ちる（`codex app-server` を `--ignore-user-config` なしで起動するため） | **大** |
-| peer-review L2 / self-review（`codex exec --ignore-user-config`） | スクリプトの `-c model_reasoning_effort=<x>` で決まる。config.toml は無視される（`-c` は `--ignore-user-config` があっても効く） | 小（低頻度） |
+| Codex の呼び出し（`/codex:rescue`） | `--effort` を毎回明示する（**ここが本丸**）。未指定のときだけ `~/.codex/config.toml` に落ちる（`codex app-server` を `--ignore-user-config` なしで起動するため） | **大** |
 
 運用方針（メリハリ）:
-- **委譲 = ルーティング表（`task-delegation/references/codex-routing.md`）に従ってモデルと effort を毎回明示する**。レートが急増したら**まず `gpt-5.6-sol` や `high` 以上を選んだ回数を疑い**、次に `config.toml` の値を見る（効くのは明示指定を忘れた呼び出しと、Codex を直接使う対話セッションだけ）
-- **レビュー系（少量・質重視）= `-c model_reasoning_effort=high` が既定**。ただし diff が 2,000 行を超えると各スクリプトが自動で `medium` へ落とす（環境変数 `SELF_REVIEW_DIFF_LIMIT` / `PEER_REVIEW_DIFF_LIMIT` で閾値を変更、`CODEX_REVIEW_EFFORT` で固定）。実装は `peer-review/scripts/codex-review.sh` と `self-review/scripts/codex-review.sh` のインラインコメント参照
-- **委譲の回数とサイズにも上限がある**（1 委譲 5 ファイル / 500 行、同一タスクへの再委譲は 3 回まで）。詳細は `task-delegation` スキルの「レート予算の規律」節
+- **Codex を呼ぶときは、`task-delegation/references/codex-routing.md`（モデルと effort の選び方）に従って、モデルと effort を毎回明示する**。レートが急増したら**まず `gpt-5.6-sol` や `high` 以上を選んだ回数を疑い**、次に `config.toml` の値を見る（効くのは明示指定を忘れた呼び出しと、Codex を直接使う対話セッションだけ）
+- レビュー系のスクリプト（`peer-review` と `self-review` に同梱していた `codex-review.sh`）は、2027-01-01 に削除した。レビューは Codex を呼ばない
+- **同じ作業への再委譲は 3 回まで**。詳細は `task-delegation` スキルの「サブエージェントへの渡し方」節
 - `~/.codex/config.toml` は chezmoi **管理外**（直接編集が永続。dotfiles リポジトリには含まれない）
 
 ## アンチパターン
@@ -159,7 +158,7 @@ effort の決まり方は「呼び出し時のフラグ → 未指定なら `~/.
 ## 認証が切れているときの見分け方
 
 Codex CLI の認証は `~/.codex/auth.json`（または `$CODEX_HOME/auth.json`）に置かれる。
-**このファイルが無ければ CLI は未認証**で、委譲もレビュー系スクリプトも
+**このファイルが無ければ CLI は未認証**で、Codex の呼び出しは
 `401 Unauthorized: Missing bearer or basic authentication in header` で失敗する。
 
 見分けるときの注意点を 2 つあげる。

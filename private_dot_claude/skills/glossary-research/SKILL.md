@@ -35,7 +35,7 @@ Claude が日本語で書くときに使う用語集（`~/.claude/docs/glossary/
   反映は `chezmoi apply`。プロジェクト側の用語集はそのリポジトリで直接編集する
 - **`glossary-candidates.md` を dotfiles に入れない。** 会話の断片を含む。実機のローカルに置いたままにする
 - **検出パターンは誤検知しない形にする。** 一般語と衝突するなら `—` にして辞書としてだけ使う
-- Web リサーチは Codex へ委譲する（`task-delegation` スキル）。モデルと effort を毎回明示する
+- Web リサーチは Claude の検索で行う。分野が多いときは、分野ごとにサブエージェント（Sonnet）へ任せる（`task-delegation` スキル）。Codex へは委譲しない
 
 ## research: 新しいプロジェクトの業界用語を集める
 
@@ -54,7 +54,7 @@ Claude が日本語で書くときに使う用語集（`~/.claude/docs/glossary/
 技術の分野は一次情報（公式ドキュメント）から、業務の分野は業界団体・業界誌・
 公的機関の資料から集める。個人ブログと生成 AI の要約は出典にしない。
 
-Codex へ委譲する。1 分野ごとに 1 回、次の形で依頼する。
+1 分野ごとに 1 回、次の形で調べる（サブエージェントに任せるときは、この形で依頼する）。
 
 ```
 <分野> の日本語の標準用語を 40〜60 語集めてください。条件:
@@ -135,5 +135,4 @@ Markdown を新規作成したので、完成報告の前に `doc-polish` スキ
 - `~/.claude/rules/terminology.md`（用語の選び方。常時読み込む）
 - `~/.claude/docs/glossary/README.md`（用語集の構成とエントリの書式）
 - `~/.claude/docs/glossary/jargon.md`（内輪語の対応表。フック 2 本が機械的に読む）
-- `~/.claude/skills/task-delegation/references/codex-routing.md`（Codex のモデルと effort の選び方）
 - `~/.claude/skills/skill-improve/`（会話ログから失敗を拾う別の流れ。用語以外も見る）
