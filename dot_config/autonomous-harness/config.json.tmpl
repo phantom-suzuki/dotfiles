@@ -1,6 +1,15 @@
-{{- /* harness（無人の仕事の起動と点検のツール）の設定。パソコンごとの値（data.harness）から作る。
-     値の無いパソコンでは、.chezmoiignore が、このファイルを管理の外にする。 */ -}}
+{{- /* harness（無人の仕事の起動と点検のツール）の設定。パソコンごとの値（data.harness）の節があるパソコンで作る。
+     節の無いパソコンでは、.chezmoiignore が、このファイルを管理の外にする。
+     仕事の定義の場所は、どのパソコンでも同じ相対パスなので、ここに固定で書く。ワイルドカードに当たるファイルが無ければ、harness が読み飛ばす。 */ -}}
 {{- if hasKey . "harness" -}}
 {{- $h := .harness -}}
-{{ dict "definitions" (dig "definitions" list $h) "launchd_prefix" (dig "launchdPrefix" "" $h) "check_schedule" (dig "checkSchedule" dict $h) "harness_path" (printf "%s/.local/bin/harness" .chezmoi.homeDir) | toPrettyJson }}
+{{- $cfg := dict "launchd_prefix" (dig "launchdPrefix" "com.h-suzuki" $h) "harness_path" (printf "%s/.local/bin/harness" .chezmoi.homeDir) -}}
+{{- /* enabled は、false でも "false" でも、やめる指定として扱う */ -}}
+{{- if ne (toString (dig "enabled" true $h)) "false" -}}
+{{-   $_ := set $cfg "definitions" (concat (list "~/.local/share/autonomous-harness/context/tools/*.job.json") (dig "extraDefinitions" list $h)) -}}
+{{-   $_ := set $cfg "check_schedule" (dig "checkSchedule" (dict "Hour" 9 "Minute" 0) $h) -}}
+{{- else -}}
+{{-   $_ := set $cfg "definitions" list -}}
+{{- end -}}
+{{ $cfg | toPrettyJson }}
 {{ end -}}

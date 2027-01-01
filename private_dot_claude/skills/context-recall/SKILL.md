@@ -1,11 +1,11 @@
 ---
 name: context-recall
-description: 過去の自分の決定・判断の理由・好みを、手元の記録（~/work/context）から引く。「前にどう決めたっけ」「なぜそうしたんだっけ」「以前の方針は」と聞かれたとき、または過去の決定を前提に作業を進めるときに使う。
+description: 過去の自分の決定・判断の理由・好みを、手元の記録（~/.local/share/autonomous-harness/context）から引く。「前にどう決めたっけ」「なぜそうしたんだっけ」「以前の方針は」と聞かれたとき、または過去の決定を前提に作業を進めるときに使う。
 ---
 
 # Skill: context-recall
 
-本人が Claude Code に話した言葉と打合せは、`~/work/context/`（手元だけの記録）に毎日貯まる。過去の決定を思い出す必要があるときは、推測せずにここから引く。
+本人が Claude Code に話した言葉と打合せは、`~/.local/share/autonomous-harness/context/`（手元だけの記録。スクリプトは autonomous-harness リポジトリで管理し、中身は Git に入れない）に毎日貯まる。過去の決定を思い出す必要があるときは、推測せずにここから引く。
 
 ## 記録の構成
 
@@ -20,13 +20,13 @@ description: 過去の自分の決定・判断の理由・好みを、手元の�
 1. 要約から探す。語は 1〜2 個に絞る
 
    ```bash
-   python3 ~/work/context/tools/recall.py <語> [<語>] [--section 決めたこと] [--since YYYY-MM-DD]
+   python3 ~/.local/share/autonomous-harness/context/tools/recall.py <語> [<語>] [--section 決めたこと] [--since YYYY-MM-DD]
    ```
 
 2. 使う前に、見つかった日付の原文を確かめる。要約は AI が作ったもので、読み違いがありうる。表示は既定で 1 件 300 字までなので、`--width` で広げる
 
    ```bash
-   python3 ~/work/context/tools/recall.py <語> --raw --since <日付> --until <日付> --width 2000
+   python3 ~/.local/share/autonomous-harness/context/tools/recall.py <語> --raw --since <日付> --until <日付> --width 2000
    ```
 
 3. 答えるときは日付を添え、「その時点の決定」として伝える。いまのコードや設定と食い違うときは、いまの状態を優先し、食い違いを伝える
@@ -36,4 +36,4 @@ description: 過去の自分の決定・判断の理由・好みを、手元の�
 
 - 記録には、個人名や金額が含まれる。中身を Issue・PR・コミット・外部サービスへ書き写さない。作業に要る結論だけを使う
 - `judgment/candidates.md`（判断軸の候補）は、承認前の候補。決まりとして扱わない
-- `~/work/context/` が無い環境では、記録が無いことを伝えて終える
+- `~/.local/share/autonomous-harness/context/` が無い環境では、記録が無いことを伝えて終える
