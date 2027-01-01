@@ -37,6 +37,7 @@
 # ソースから消したスクリプトと依頼文が、実機の ~/.claude/skills/ に残らないようにする。
 .claude/skills/review-adr/scripts
 .claude/skills/review-adr/scripts/**
+.claude/skills/review-adr/references/adr-prompt.md
 .claude/skills/review-doc/scripts
 .claude/skills/review-doc/scripts/**
 .claude/skills/self-review/scripts

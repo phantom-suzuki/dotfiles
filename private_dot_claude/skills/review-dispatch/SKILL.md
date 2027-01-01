@@ -28,6 +28,10 @@ argument-hint: ""
 ## 判定フロー
 
 ```
+Q0: 自分の PR に付いたレビューコメントや CI の失敗への対応か？
+  ├─ はい（対象が ADR や文書の PR でも） ──→ /review-pr
+  └─ いいえ → Q1 へ
+
 Q1: 対象は何か？
   ├─ ADR（docs/adr/ の .md） ─────────────→ /review-adr
   ├─ ADR 以外の Markdown
@@ -60,7 +64,7 @@ Q3: 自分のものの、どの段階か？
 - **ADR を含む他者の PR**: PR 全体は公式の `/code-review` で見て、ADR のファイルは `/review-adr` で個別に見る。
 - **コードの変更を含む Markdown の PR（自分のもの）**: コードが主なら `/self-review`（Markdown も差分に入る）。Markdown が主なら `/review-doc` を先に使い、コードの差分があれば `/self-review` を足す。
 - **bot がレビューした自分の PR**: 「bot が作った PR」とは別の話。`/review-pr` で対応する。
-- **スキルの SKILL.md**: 実装の変更を含むなら `/self-review`。他者の PR なら公式の `/code-review`。
+- **スキルの SKILL.md**: 文書として見るなら `/review-doc`。スクリプトなどの実装の変更を含むなら `/self-review`。他者の PR なら公式の `/code-review`。
 - **該当の手段が無い対象**（コミットメッセージ、画像、設計図、Slack のスレッドなど）: 本人に確かめ、いちばん近い手段を補助として使うか、手で進める。
 
 ## 実行手順

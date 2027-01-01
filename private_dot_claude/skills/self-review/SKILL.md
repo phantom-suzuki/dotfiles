@@ -28,7 +28,7 @@ argument-hint: "[--strategy auto|simple|standard|deep] [--scope changed|staged] 
 | パラメータ | デフォルト | 説明 |
 |---|---|---|
 | `--strategy` | `auto` | `auto` は、上の表の条件で自動で決める。明示したときは、それを優先する |
-| `--scope` | `changed` | `changed`（ベースブランチからの差分）/ `staged`（ステージ済み） |
+| `--scope` | `changed` | `changed`（ベースブランチからの差分）/ `staged`（ステージ済み）。効くのは、対象のファイルと strategy の判定だけである。公式のコマンドは、現在の差分の全体を見る |
 | `--skip-simplify` | false | `/simplify` を省く |
 | `--skip-review` | false | `/code-review` と `/security-review` を省く |
 | `--force-review` | false | `simple` や `docs-only` と判定されても、`/code-review` と `/security-review` を実行する |
