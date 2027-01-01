@@ -32,3 +32,37 @@
 .claude/skills/coderabbit-approve/**
 .claude/skills/coderabbit-review-trigger
 .claude/skills/coderabbit-review-trigger/**
+
+# 2027-01-01: レビューのスキルから Codex と Gemini の呼び出しを外し、公式のコマンドに寄せた。
+# ソースから消したスクリプトと依頼文が、実機の ~/.claude/skills/ に残らないようにする。
+.claude/skills/review-adr/scripts
+.claude/skills/review-adr/scripts/**
+.claude/skills/review-doc/scripts
+.claude/skills/review-doc/scripts/**
+.claude/skills/self-review/scripts
+.claude/skills/self-review/scripts/**
+.claude/skills/self-review/docs
+.claude/skills/self-review/docs/**
+.claude/skills/self-review/references/schemas
+.claude/skills/self-review/references/schemas/**
+.claude/skills/self-review/references/review-prompts.md
+.claude/skills/self-review/references/review-prompt-all.md
+.claude/skills/self-review/references/review-prompt-bug.md
+.claude/skills/self-review/references/review-prompt-design.md
+.claude/skills/self-review/references/review-prompt-goal.md
+.claude/skills/self-review/references/review-prompt-security.md
+.claude/skills/self-review/references/review-prompt-spec.md
+.claude/skills/self-review/references/review-prompt-template.md
+
+# 2027-01-01: 使用の記録が無いスキル 5 個を外した（/skill-doctor で確認）。
+# 他者の PR のレビューは、公式の /code-review を使う。
+.claude/skills/peer-review
+.claude/skills/peer-review/**
+.claude/skills/pr-reviewer
+.claude/skills/pr-reviewer/**
+.claude/skills/dependabot-review
+.claude/skills/dependabot-review/**
+.claude/skills/ui-compare
+.claude/skills/ui-compare/**
+.claude/skills/skill-design
+.claude/skills/skill-design/**

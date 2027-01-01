@@ -158,5 +158,5 @@ Skill ツールで、次の 2 つを呼ぶ。互いに独立なので、同じ�
 
 - `/review-doc`: ADR 以外の文書のレビュー
 - `/review-adr`: 設計文書（ADR）のレビュー
-- `/peer-review`、`/pr-reviewer`: 他者の PR のレビュー
+- 公式の `/code-review <PR 番号>`: 他者の PR のレビュー
 - `/review-dispatch`: どのレビューを使うかの案内

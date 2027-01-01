@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: 自分の PR に付いたレビューコメントと CI 失敗に対応する。修正 → コミット → スレッド返信と resolve まで。「レビュー対応」「レビューの指摘を直して」のときに使う。他者の PR をレビューする側は pr-reviewer / peer-review。
+description: 自分の PR に付いたレビューコメントと CI 失敗に対応する。修正 → コミット → スレッド返信と resolve まで。「レビュー対応」「レビューの指摘を直して」のときに使う。他者の PR をレビューする側は、公式の /code-review。
 argument-hint: "[pr-number]"
 ---
 
@@ -405,4 +405,4 @@ After processing all threads, display a summary table:
 - `~/.claude/rules/git-safety.md` — 保護ブランチ・force push・PR マージの制約
 - `~/.claude/rules/git-conventions.md` — Conventional Commits と `Co-Authored-By`、ブランチ運用、Issue / PR 規約
 - `~/.claude/skills/review-dispatch/SKILL.md` — どのレビュースキルを使うかの分岐
-- `~/.claude/skills/pr-reviewer/SKILL.md` — 他者の PR をレビューする側のフロー
+- 公式の `/code-review <PR 番号>` — 他者の PR をレビューする側の手段

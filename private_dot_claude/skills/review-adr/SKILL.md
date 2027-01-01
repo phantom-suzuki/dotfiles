@@ -1,15 +1,15 @@
 ---
 description: ADR を論理一貫性・既存 ADR との矛盾・抜け漏れ・軸選定・表記整合の観点でレビューする。第 2 の意見は新しいコンテキストの Claude に 1 回、修正は提案のみ。「ADR レビュー」「ADR を見て」のときに使う。
-argument-hint: "[adr-file-path] [--skip-second] [--with-gemini] [--scope this|all]"
+argument-hint: "[adr-file-path] [--skip-second] [--scope this|all]"
 ---
 
 # Skill: /review-adr
 
 ## 概要
 
-`peer-review` が PR 全体の俯瞰レビュー（コンテキスト広域収集 + 行コメント分離 + PR 投稿）を担当するのに対し、`review-adr` は **単一 ADR の論理レビュー特化**。コードではなく文書を対象とし、修正は提案のみで自動編集しない。
+公式の `/code-review` が PR 全体のレビューを担当するのに対し、`review-adr` は **単一 ADR の論理レビュー特化**。コードではなく文書を対象とし、修正は提案のみで自動編集しない。
 
-| | self-review | peer-review | **review-adr** |
+| | self-review | 公式の /code-review | **review-adr** |
 |---|---|---|---|
 | 対象 | コード（自分） | PR（他者） | **ADR（単一 .md）** |
 | 修正 | 自動コミット | なし（PR コメント投稿） | **なし（提案のみ）** |
@@ -23,13 +23,11 @@ argument-hint: "[adr-file-path] [--skip-second] [--with-gemini] [--scope this|al
 |-----------|----------|------|
 | `adr-file-path` | (省略可) | 対象 ADR のパス。省略時は最新変更の `docs/adr/*.md` を自動検出 |
 | `--skip-second` | false | L2（新しいコンテキストの Claude）をスキップする |
-| `--with-gemini` | false | Gemini を追加（opt-in） |
 | `--scope` | `this` | `this` = 対象 ADR のみ / `all` = 全 ADR 横断インデックスと突合（推奨） |
 
 ## 前提条件
 
 - 対象リポジトリに `docs/adr/` ディレクトリが存在する
-- `--with-gemini` 指定時のみ `gemini` CLI が利用可能（Gemini は opt-in）
 - `jq` がインストール済み
 
 ## 観点（5 軸固定）
@@ -82,7 +80,7 @@ done
 - 既存 ADR との矛盾は Step 1 のインデックスと突合
 - 出力先: `/tmp/review-adr-l1.json`
 
-### Step 3: L2 新しいコンテキストの Claude によるセカンドオピニオン（デフォルト、オプションで Gemini）
+### Step 3: L2 新しいコンテキストの Claude によるセカンドオピニオン
 
 `--skip-second` でなければ、Agent ツールでサブエージェントを 1 体起こし、L2 として独立にレビューさせる。
 狙いは「書いた本人でも L1 でもない、新しいコンテキストの目」を入れることである。
@@ -113,26 +111,6 @@ done
 ```
 
 返ってきた JSON は、スクラッチパッド配下（例: `review-adr-l2.json`）に Write で保存する。
-
-`--with-gemini` 指定時のみ、`references/adr-prompt.md` を使って Gemini を追加実行する（opt-in）。
-
-```bash
-PROMPT_FILE=$(mktemp)
-{
-  cat ${CLAUDE_SKILL_DIR}/references/adr-prompt.md
-  echo "---"
-  echo "## 対象 ADR ($ADR_PATH)"
-  cat "$ADR_PATH"
-  if [[ -n "$ADR_INDEX" ]]; then
-    echo "---"
-    echo "## 既存 ADR インデックス"
-    echo "$ADR_INDEX"
-  fi
-} > "$PROMPT_FILE"
-
-cat "$PROMPT_FILE" | bash ~/.claude/skills/peer-review/scripts/gemini-review.sh \
-  > /tmp/review-adr-gemini.json
-```
 
 L2 のサブエージェントが失敗した場合や、JSON を返さなかった場合は、L1 のみで続行し、その旨を結果に書く。やり直しはしない。
 
@@ -167,7 +145,7 @@ L1 / L2 の `findings` を統合し、severity でソートしてユーザーに
 |--------|------|------|
 | `docs/adr/` 未検出 | 対象リポジトリが ADR を採用していない | スキル中断、ユーザーに通知 |
 | ADR ファイル形式不一致 | 見出しが `# ADR-XXXX:` でない | パース失敗箇所を報告して L1 のみ続行 |
-| L2 のサブエージェントが失敗 | エラー / JSON が返らない | L1 のみで続行し、結果にその旨を書く。`--with-gemini` 指定時のみ Gemini 結果を補助として利用 |
+| L2 のサブエージェントが失敗 | エラー / JSON が返らない | L1 のみで続行し、結果にその旨を書く |
 | 対象 ADR が複数候補 | git status が複数 ADR を返す | AskUserQuestion で選択 |
 
 ## 注意事項
@@ -176,10 +154,10 @@ L1 / L2 の `findings` を統合し、severity でソートしてユーザーに
 - **観点の絞り込み**: 表記・リンク切れの指摘は初出のみに留め、本スキルは論理・矛盾・軸選定にフォーカス
 - **対話型判断**: finding 一覧を出して「全部対応」ではなく、1 件ずつ判断を仰ぐ方が ADR の合意性を保てる
 - **`scope=this` の使い所**: 既存 ADR との矛盾を検出する必要がない初稿レビューや、軽量に回したい場合
-- **対象は ADR のみ**: 通常の Markdown ドキュメントのレビューには使わない（peer-review / self-review の領域）
+- **対象は ADR のみ**: 通常の Markdown ドキュメントのレビューには使わない（`/review-doc` の領域）
 
 ## 関連スキル
 
-- `/peer-review`: PR 全体レビュー（広域）
+- 公式の `/code-review <PR 番号>`: 他者の PR 全体のレビュー
 - `/self-review`: コード変更のセルフレビュー
 - `/adr`: ADR 作成スキル（本スキルとペア）
