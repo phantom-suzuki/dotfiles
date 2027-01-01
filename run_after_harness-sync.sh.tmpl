@@ -1,0 +1,11 @@
+{{- if hasKey . "harness" -}}
+#!/bin/sh
+# 個人設定を適用するたびに、仕事の定義から定期実行の設定ファイルを作り直し、launchd に読み込む。
+# 設定ファイルを置いただけでは launchd は読み込まないので、ここで読み込みまで行う。
+# 何度実行しても結果は同じ。失敗しても、適用は止めない。
+# definitions を空にして適用すると、harness が作った定期実行を全部外す（やめるときの手順）。
+H="$HOME/.local/bin/harness"
+[ -x "$H" ] || { echo "harness が無いので、定期実行の同期を見送る" >&2; exit 0; }
+"$H" sync || echo "harness sync が失敗した（上の出力を確かめる）" >&2
+exit 0
+{{ end -}}
