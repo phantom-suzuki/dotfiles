@@ -1,0 +1,5 @@
+{{- /* harness（無人の仕事の起動と点検のツール）の設定。パソコンごとの値（data.harness）から作る。値の無いパソコンでは、空になり、ファイルを作らない。 */ -}}
+{{- $h := dig "harness" dict . -}}
+{{- if dig "definitions" list $h -}}
+{{ dict "definitions" (dig "definitions" list $h) "launchd_prefix" (dig "launchdPrefix" "" $h) "check_schedule" (dig "checkSchedule" dict $h) "harness_path" (printf "%s/.local/bin/harness" .chezmoi.homeDir) | toPrettyJson }}
+{{ end -}}

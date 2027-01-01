@@ -46,6 +46,9 @@ Go template 構文（`{{ .variable }}`）を使用するファイル:
 | `data.claude.autoMode` | auto mode の判定ルール（environment / allow / soft_deny） | 未設定（キー非出力）。値はマシンごとに chezmoi.toml へ書く。書き方は `private_dot_claude/docs/auto-mode.md`。リポジトリの settings からは読まれない |
 | `data.claude.mcpServers` | （効かない）settings.json の `mcpServers` は Claude Code に読まれない（2026-10-09 に `claude mcp list` で確認） | 空のままにする。全セッション共通の MCP は `claude mcp add -s user` で `~/.claude.json` に登録する。Playwright MCP は 2026-10-09 から user スコープ（`npm i -g @playwright/mcp` を node で直接起動・1 セッション約 60MB） |
 | `data.pocTriage.repo` | PoC フィードバック突き合わせの対象リポジトリ（ホームからの相対パス）。`~/.local/bin/poc-feedback-triage` が参照する | 未設定（スクリプトは何もしない）。スキル本体は対象リポジトリの `.claude/skills/poc-feedback-triage/` にある |
+| `data.harness.definitions` | harness（無人の仕事の起動と点検のツール。正本は autonomous-harness リポジトリ）に渡す、仕事の定義（`*.job.json`）の場所の一覧。`~` から書く | 未設定（harness の設定のファイルを作らず、適用のときの定期実行の同期もしない） |
+| `data.harness.launchdPrefix` | harness が作る定期実行のラベルの接頭辞。ラベルは `<接頭辞>.<仕事の名前>` になる | 未設定（同期が失敗し、適用のときに警告が出る） |
+| `data.harness.checkSchedule` | 点検（`harness check --notify`）の予定。`Hour = 9` `Minute = 0` のように書く | 未設定（点検を定期実行にしない） |
 | `data.claude.disable1m` | 1M コンテキスト無効化（`"1"`=無効 / `"0"`=有効） | 未設定（キー非出力 = 1M 有効） |
 | `data.claude.autoCompactWindow` | auto-compact のコンテキスト窓 | 未設定（キー非出力） |
 | `data.claude.autoCompactPct` | auto-compact 発火閾値 % | `30`（1M 前提の値） |
