@@ -23,10 +23,10 @@ description: 過去の自分の決定・判断の理由・好みを、手元の�
    python3 ~/work/context/tools/recall.py <語> [<語>] [--section 決めたこと] [--since YYYY-MM-DD]
    ```
 
-2. 使う前に、見つかった日付の原文を確かめる。要約は AI が作ったもので、読み違いがありうる
+2. 使う前に、見つかった日付の原文を確かめる。要約は AI が作ったもので、読み違いがありうる。表示は既定で 1 件 300 字までなので、`--width` で広げる
 
    ```bash
-   python3 ~/work/context/tools/recall.py <語> --raw --since <日付> --until <日付>
+   python3 ~/work/context/tools/recall.py <語> --raw --since <日付> --until <日付> --width 2000
    ```
 
 3. 答えるときは日付を添え、「その時点の決定」として伝える。いまのコードや設定と食い違うときは、いまの状態を優先し、食い違いを伝える
