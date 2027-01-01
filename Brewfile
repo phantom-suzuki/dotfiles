@@ -59,7 +59,7 @@ brew "yq"
 brew "yt-dlp"
 # Terraform
 brew "hashicorp/tap/terraform"
-# OpenAI Codex CLI (T2 implementation delegation, see CLAUDE.md)
+# OpenAI Codex CLI (Slack lookups and image generation only, see CLAUDE.md)
 cask "codex"
 # Fast, native terminal emulator
 cask "ghostty"

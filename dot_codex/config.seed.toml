@@ -12,7 +12,7 @@
 #
 # Effort 運用方針の正本は ~/.claude/docs/codex-config.md を参照。
 
-# 既定モデルと reasoning effort。委譲パス（task-delegation T2 / /codex:rescue）はこの
+# 既定モデルと reasoning effort。Claude Code からの呼び出し（/codex:rescue）はこの
 # default を尊重する。既定は GPT-6 Astra の medium とする（OpenAI 公式の既定 Effort に
 # 合わせた。2026-09-08 決定）。複雑な設計や、失敗した作業の再評価をするときだけ、都度
 # high 以上に上げる。Fast モードは消費が標準の 2.5 倍になるため明示的にオフにする
@@ -24,7 +24,7 @@
 # 既定 Effort が xhigh になっていることである。[features] の multi_agent /
 # multi_agent_v2 の 2 旗も併せて false にするが、これらはモデル定義に上書きされる
 # 既知の問題（GitHub Issue #31097）があるため補助扱いとする。
-# Claude Code からの委譲では毎回 --model / --effort を明示する（正本は
+# Claude Code から呼ぶときは毎回 --model / --effort を明示する（正本は
 # ~/.claude/skills/task-delegation/references/codex-routing.md）。ここの値が効くのは、
 # 明示指定を忘れた呼び出しと、Codex を直接使う対話セッションである。
 model = "gpt-6-astra"
