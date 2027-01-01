@@ -46,7 +46,8 @@ Go template 構文（`{{ .variable }}`）を使用するファイル:
 | `data.claude.autoMode` | auto mode の判定ルール（environment / allow / soft_deny） | 未設定（キー非出力）。値はマシンごとに chezmoi.toml へ書く。書き方は `private_dot_claude/docs/auto-mode.md`。リポジトリの settings からは読まれない |
 | `data.claude.mcpServers` | （効かない）settings.json の `mcpServers` は Claude Code に読まれない（2026-10-09 に `claude mcp list` で確認） | 空のままにする。全セッション共通の MCP は `claude mcp add -s user` で `~/.claude.json` に登録する。Playwright MCP は 2026-10-09 から user スコープ（`npm i -g @playwright/mcp` を node で直接起動・1 セッション約 60MB） |
 | `data.pocTriage.repo` | PoC フィードバック突き合わせの対象リポジトリ（ホームからの相対パス）。`~/.local/bin/poc-feedback-triage` が参照する | 未設定（スクリプトは何もしない）。スキル本体は対象リポジトリの `.claude/skills/poc-feedback-triage/` にある |
-| `data.harness.definitions` | harness（無人の仕事の起動と点検のツール。正本は autonomous-harness リポジトリ）に渡す、仕事の定義（`*.job.json`）の場所の一覧。`~` から書く | 未設定（harness の設定のファイルを作らず、適用のときの定期実行の同期もしない） |
+| `data.harness`（節そのもの） | harness（無人の仕事の起動と点検のツール。正本は autonomous-harness リポジトリ）を使うパソコンに書く。書くと、ツールを取り込み、設定のファイルを作り、適用のたびに定期実行を同期する（`harness sync`） | 未設定（ツールを取り込まない。設定のファイルとリンクは管理の外に置き、手で置いたものも消さない） |
+| `data.harness.definitions` | 仕事の定義（`*.job.json`）の場所の一覧。`~` から書く。空の配列にして適用すると、harness が作った定期実行を全部外す（やめるときは、こうしてから節を消す） | 空の配列 |
 | `data.harness.launchdPrefix` | harness が作る定期実行のラベルの接頭辞。ラベルは `<接頭辞>.<仕事の名前>` になる | 未設定（同期が失敗し、適用のときに警告が出る） |
 | `data.harness.checkSchedule` | 点検（`harness check --notify`）の予定。`Hour = 9` `Minute = 0` のように書く | 未設定（点検を定期実行にしない） |
 | `data.claude.disable1m` | 1M コンテキスト無効化（`"1"`=無効 / `"0"`=有効） | 未設定（キー非出力 = 1M 有効） |
@@ -75,6 +76,8 @@ Go template 構文（`{{ .variable }}`）を使用するファイル:
 
 `.chezmoiexternal.toml` で管理:
 - `~/.zprezto` — [sorin-ionescu/prezto](https://github.com/sorin-ionescu/prezto)（recursive clone）
+- `~/.local/share/mac-performance-tuning` — Mac の負荷対策のツール（private。SSH で取る。1 週間ごとに pull）
+- `~/.local/share/autonomous-harness` — 無人の仕事の起動と点検のツール（private。SSH で取る。1 週間ごとに pull）。`data.harness` を書いたパソコンだけが取り込む。すぐに更新したいときは `chezmoi apply -R`
 
 ## ファイル編集フロー
 

@@ -15,3 +15,10 @@ tests/
 
 # テスト実行が作る Python のキャッシュ。実機には展開しない
 **/__pycache__
+
+# harness（無人の仕事の起動と点検のツール）。パソコンごとの値（data.harness）の無いパソコンでは、
+# 設定のファイルもリンクも管理しない。空に展開して、手で置いた設定のファイルを消さないようにする
+{{ if not (hasKey . "harness") }}
+.config/autonomous-harness
+.local/bin/harness
+{{ end }}

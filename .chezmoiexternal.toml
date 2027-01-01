@@ -13,7 +13,10 @@
 
 # 無人の仕事の起動と点検のツール（harness）の正本。~/.local/bin/harness はここへのシンボリックリンク。
 # private リポジトリなので SSH で取る。chezmoi update のたびではなく、1 週間ごとに pull する。
+# 取り込むのは、パソコンごとの値（data.harness）を書いたパソコンだけ。すぐに更新したいときは chezmoi apply -R。
+{{ if hasKey . "harness" -}}
 [".local/share/autonomous-harness"]
     type = "git-repo"
     url = "git@github.com:phantom-suzuki/autonomous-harness.git"
     refreshPeriod = "168h"
+{{- end }}
