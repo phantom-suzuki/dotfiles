@@ -76,7 +76,7 @@ description: 他部署や取引先からの理不尽な要求・一方的な指�
 
 | 事象 | 対応 |
 |---|---|
-| Codex が Slack を読めない | `~/.claude/rules/codex-monitoring.md` の手順で 1 回やり直す。だめなら原文のリンクをユーザーに頼まず、取れた範囲と取れなかった範囲を Artifact に明記する |
+| Codex が Slack を読めない | `~/.claude/docs/codex-monitoring.md` の手順で 1 回やり直す。だめなら原文のリンクをユーザーに頼まず、取れた範囲と取れなかった範囲を Artifact に明記する |
 | 相手の発言がスレッド外（会議・口頭） | 原文が無いことを明記し、構造の指摘としてだけ書く。引用はしない |
 | ユーザーが「弱い」と言う | 事実の量を増やすのではなく、観点の切り方を変える（[references/argument-patterns.md](references/argument-patterns.md)） |
 | ユーザーが「法的・証拠を突きつける感じ」と言う | 逐条をやめ、観点 3〜4 つに束ね直す |

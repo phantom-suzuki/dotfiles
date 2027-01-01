@@ -67,3 +67,9 @@
 .claude/skills/ui-compare/**
 .claude/skills/skill-design
 .claude/skills/skill-design/**
+
+# 2027-01-01: Codex の監視の決まりを、常に読み込む rules/ から docs/ へ移した。
+.claude/rules/codex-monitoring.md
+# 2027-01-01: doc-polish は Codex へ委譲しなくなったので、委譲用の雛形を外した。
+.claude/skills/doc-polish/references
+.claude/skills/doc-polish/references/**
