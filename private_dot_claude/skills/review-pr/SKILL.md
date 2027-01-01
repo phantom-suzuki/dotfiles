@@ -87,7 +87,7 @@ git worktree add <repo-path>-wt-pr<pr_number> <head-branch>
 - 未コミットの変更がある作業ツリーで `git checkout` すると、他の作業を巻き込むか checkout 自体が失敗する。worktree なら元の作業ツリーに触らずに済む
 - 以降の編集・コミット・push は**すべて worktree のパスを cwd にして**実行する。Bash 呼び出しごとに cwd は戻るため、毎回 `cd <worktree-path> && ...` の形で書く
 - 作業が終わり push も済んだら `git worktree remove <worktree-path>` で片付ける。判断に迷うなら残しておき、ユーザーへ確認する
-- 並列作業の方針は `~/.claude/CLAUDE.md` の Parallel Work（worktree を既定とする）に従う
+- 並列作業の方針は `~/.claude/CLAUDE.md` の「委譲と並列作業」節（複数 Issue は worktree で分離する）に従う
 
 ### 1. Check CI Status
 

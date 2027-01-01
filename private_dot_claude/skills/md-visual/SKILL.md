@@ -57,4 +57,3 @@ Artifact を作る前に **`artifact-design` スキルを必ず起動**し、対
 
 - `artifact-design`（treatment 判断・タイポ/配色/レイアウトの原則。本スキルの前段で必ず起動）
 - Artifact ツール（publish・同一 URL への再デプロイ）
-</content>

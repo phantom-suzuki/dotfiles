@@ -34,8 +34,7 @@ Push commits to the remote repository with safety checks.
    git fetch origin
    git status
    ```
-   - If behind remote: suggest `git pull --rebase` before pushing
-   - If diverged: suggest rebase and explain the situation
+   - If behind or diverged: merge the remote changes with `git merge origin/<branch>` before pushing (`git rebase` is denied; see `~/.claude/rules/git-safety.md`)
 
 5. **Execute push**:
    ```bash
@@ -60,8 +59,8 @@ Push commits to the remote repository with safety checks.
 If push is rejected due to remote changes:
 
 1. `git fetch origin`
-2. `git rebase origin/<base-branch>`
+2. `git merge origin/<base-branch>`
 3. Resolve conflicts manually for each file
 4. `git add <resolved-files>`
-5. `git rebase --continue`
-6. `git push --force-with-lease origin <branch>`
+5. Create the merge commit
+6. `git push origin <branch>`

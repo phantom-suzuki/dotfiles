@@ -55,7 +55,7 @@ gh issue view <番号> --json number,title,state --jq '"#\(.number) [\(.state)] 
 | 段階 | 内容 | 関連スキル/ツール |
 |------|------|------------------|
 | 着手 | Issue 本文を読み AC・スコープを把握。AC が不明確なら判断を仰ぐ | `gh issue view` |
-| 修正 | 委譲先を判定して実装（既定は Codex 委譲） | task-delegation / codex:rescue |
+| 修正 | 自分で実装するか委譲するかを判定して実装（基準は task-delegation スキル） | task-delegation |
 | セルフレビュー | 問題がなくなるまで確認 | self-review |
 | PR 作成 | ブランチ作成 → コミット → push → PR | branch / commit / pr |
 | レビュー対応 | レビュアーの指摘と CI 失敗に対応 | review-pr |
